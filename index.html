@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>MONARCH MODE</title>
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#020617;
+  color:#e2e8f0;
+  text-align:center;
+}
+
+.container{
+  max-width:520px;
+  margin:auto;
+  padding:20px;
+}
+
+.card{
+  background:#0f172a;
+  margin:12px 0;
+  padding:16px;
+  border-radius:12px;
+  box-shadow:0 0 15px rgba(34,197,94,0.2);
+}
+
+button{
+  padding:10px;
+  margin:6px;
+  border:none;
+  border-radius:6px;
+  background:#22c55e;
+  color:white;
+  cursor:pointer;
+}
+
+.progress{
+  background:#1e293b;
+  height:20px;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.bar{
+  height:100%;
+  background:#22c55e;
+  width:0%;
+  transition:.3s;
+}
+
+.rank{
+  font-size:22px;
+  font-weight:bold;
+  color:#22c55e;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>👑 MONARCH MODE</h1>
+
+<div class="card">
+<h2>Day <span id="day"></span>/66</h2>
+<div class="rank">Rank: <span id="rank"></span></div>
+<p>Level: <span id="level"></span></p>
+<p>XP: <span id="xp"></span>/<span id="nextXP"></span></p>
+
+<div class="progress">
+<div class="bar" id="xpBar"></div>
+</div>
+
+<p>🔥 Streak: <span id="streak"></span> days</p>
+</div>
+
+<div class="card">
+<h3>Daily Quests</h3>
+<button onclick="quest(20)">Workout</button>
+<button onclick="quest(25)">Learning</button>
+<button onclick="quest(30)">Create</button>
+<button onclick="quest(25)">Outreach</button>
+<button onclick="quest(15)">No Scroll</button>
+</div>
+
+<div class="card">
+<p id="phase"></p>
+</div>
+
+<button onclick="completeDay()">✅ Complete Day</button>
+<button onclick="missDay()">💀 Miss Day</button>
+<button onclick="reset()">Reset</button>
+
+</div>
+
+<script>
+
+let player = JSON.parse(localStorage.getItem("monarch")) || {
+ day:1,
+ level:1,
+ xp:0,
+ dailyXP:0,
+ streak:0
+};
+
+function save(){
+ localStorage.setItem("monarch",JSON.stringify(player));
+}
+
+function nextXP(){
+ return player.level*120; // harder scaling
+}
+
+function rank(){
+ if(player.level<5) return "E";
+ if(player.level<10) return "D";
+ if(player.level<15) return "C";
+ if(player.level<20) return "B";
+ if(player.level<25) return "A";
+ if(player.level<30) return "S";
+ return "SSS";
+}
+
+function phase(){
+ if(player.day<=22) return "Phase 1: Awakening";
+ if(player.day<=44) return "Phase 2: Hunter Growth";
+ return "Phase 3: Shadow Monarch";
+}
+
+function intensity(){
+ if(player.day<=22) return 1;
+ if(player.day<=44) return 1.6;
+ return 2.2;
+}
+
+function streakBonus(){
+ return 1 + (player.streak*0.05);
+}
+
+function quest(base){
+ let gain=Math.floor(base*intensity()*streakBonus());
+ player.dailyXP+=gain;
+ alert("+"+gain+" XP");
+}
+
+function levelUp(){
+ while(player.xp>=nextXP()){
+   player.xp-=nextXP();
+   player.level++;
+   alert("🔥 LEVEL UP → "+player.level);
+ }
+}
+
+function completeDay(){
+
+ if(player.day>66){
+   alert("👑 MONARCH ASCENDED");
+   return;
+ }
+
+ player.xp+=player.dailyXP;
+ player.dailyXP=0;
+ player.streak++;
+
+ levelUp();
+
+ player.day++;
+
+ if(player.day===67){
+   alert("🏆 66 DAYS COMPLETE — SHADOW MONARCH ACHIEVED");
+ }
+
+ save();
+ render();
+}
+
+function missDay(){
+ player.streak=0;
+ player.xp=Math.max(0,player.xp-50);
+ alert("Penalty Applied -50 XP");
+ save();
+ render();
+}
+
+function reset(){
+ localStorage.removeItem("monarch");
+ location.reload();
+}
+
+function render(){
+ document.getElementById("day").innerText=player.day;
+ document.getElementById("level").innerText=player.level;
+ document.getElementById("xp").innerText=player.xp;
+ document.getElementById("nextXP").innerText=nextXP();
+ document.getElementById("rank").innerText=rank();
+ document.getElementById("streak").innerText=player.streak;
+ document.getElementById("phase").innerText=phase();
+
+ let percent=(player.xp/nextXP())*100;
+ document.getElementById("xpBar").style.width=percent+"%";
+}
+
+render();
+
+</script>
+
+</body>
+</html>
